@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-public class Mage : MonoBehaviour
+public class Mage : MonoBehaviour, IEnemy
 {
     public float sightRange;
 

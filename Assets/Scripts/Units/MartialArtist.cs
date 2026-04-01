@@ -1,7 +1,8 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
-public class MartialArtist : MonoBehaviour
+public class MartialArtist : MonoBehaviour, IEnemy
 {
     public float sightRange;
     public float attackRange;
@@ -15,6 +16,10 @@ public class MartialArtist : MonoBehaviour
     private float attackCooldownTime;
     private float nextCooldownTime;
 
+    private Collider[] hit = new Collider[100];
+    private int index;
+    private LayerMask enemyLayer;
+
     public NavMeshAgent _agent;
     public Animator _animator;
 
@@ -26,15 +31,19 @@ public class MartialArtist : MonoBehaviour
 
         moveSpeed = 6f;
 
-        sightRange = 10f;
-        attackRange = 4f;
+        sightRange = 100f;
+        attackRange = 1f;
 
         attackDamage = 15f;
         attackCooldownTime = .5f;
 
         _agent = GetComponent<NavMeshAgent>();
+        index = 0;
+        enemyLayer = LayerMask.GetMask("Unit");
 
         state = EnemyStates.States.Searching;
+
+        _agent.stoppingDistance = attackRange;
     }
 
     void Update()
@@ -59,41 +68,64 @@ public class MartialArtist : MonoBehaviour
 
     public void Search()
     {
-        RaycastHit hit;
+        //i hate any physics detectors so fucking much
 
         //Debug.Log("Searching..");
-        if (Physics.SphereCast(transform.position, 0.5f, transform.forward, out hit, sightRange))
+        if (Physics.OverlapSphereNonAlloc(transform.position, sightRange, hit, enemyLayer) > 0)
         {
-            if (hit.transform.GetComponent<TeamSetter>().team != transform.GetComponent<TeamSetter>().team)
+            Debug.Log($"{gameObject.name}: {hit[index].transform.gameObject.name}");
+            if (hit[index].gameObject.GetComponent<TeamSetter>().team == gameObject.GetComponent<TeamSetter>().team)
+            {
+                index++;
+            }
+            else
             {
                 //Debug.Log($"You're my enemy: {hit.transform.GetComponent<TeamSetter>().team}");
-                target = hit.transform.gameObject;
+                target = hit[index].transform.gameObject;
                 state = EnemyStates.States.Attacking;
             }
         }
     }
     public void DealDamage(float damageDealt)
     {
-        //attack this bih
-        if (_agent.remainingDistance <= attackRange && target.activeSelf && Time.time > nextCooldownTime)
+        _agent.SetDestination(target.transform.position);
+
+        if (_agent.remainingDistance <= _agent.stoppingDistance && !_agent.pathPending && Time.time > nextCooldownTime)
         {
             nextCooldownTime = Time.time + attackCooldownTime;
             Debug.Log($"{gameObject.name}: Hiyah!");
             target.GetComponent<IEnemy>().TakeDamage(attackDamage);
             _animator.SetBool("isAttacking", true);
         }
-        //if target isnt active (killed brutally), set mode back to searching yippee murder
+        //target is dead, go back to search
         else if (!target.activeSelf)
         {
+            _agent.ResetPath();
             state = EnemyStates.States.Searching;
             _animator.SetBool("isAttacking", false);
         }
-        //if far away GET THE TARGET SET DESTINATION COMMENCE!
-        else
+        else if (_agent.pathPending || _agent.hasPath)
         {
-            _agent.SetDestination(target.transform.position);
             _animator.SetBool("isAttacking", false);
         }
+        
+        /*
+                //attack this bih
+                if (_agent.remainingDistance <= _agent.stoppingDistance && target.activeSelf && Time.time > nextCooldownTime)
+                {
+                    nextCooldownTime = Time.time + attackCooldownTime;
+                    //Debug.Log($"{gameObject.name}: Hiyah!");
+                    target.GetComponent<IEnemy>().TakeDamage(attackDamage);
+                    _animator.SetBool("isAttacking", true);
+                }
+                //if target isnt active (killed brutally), set mode back to searching yippee murder. exit code
+                else if (!target.activeSelf || _agent.remainingDistance >= _agent.stoppingDistance)
+                {
+                    _agent.ResetPath();
+                    state = EnemyStates.States.Searching;
+                    _animator.SetBool("isAttacking", false);
+                }
+        */
     }
 
     public void TakeDamage(float damageTaken)

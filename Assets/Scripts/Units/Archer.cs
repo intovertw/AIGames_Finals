@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-public class Archer : MonoBehaviour
+public class Archer : MonoBehaviour, IEnemy
 {
     public float sightRange;
 
