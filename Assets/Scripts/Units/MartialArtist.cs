@@ -22,8 +22,10 @@ public class MartialArtist : MonoBehaviour, IEnemy
 
     public NavMeshAgent _agent;
     public Animator _animator;
+    public GameManager _gameManager;
 
     public EnemyStates.States state;
+    private bool isDead;
 
     void Start()
     {
@@ -44,6 +46,10 @@ public class MartialArtist : MonoBehaviour, IEnemy
         state = EnemyStates.States.Searching;
 
         _agent.stoppingDistance = attackRange;
+
+        _gameManager = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameManager>();
+
+        isDead = false;
     }
 
     void Update()
@@ -73,7 +79,7 @@ public class MartialArtist : MonoBehaviour, IEnemy
         //Debug.Log("Searching..");
         if (Physics.OverlapSphereNonAlloc(transform.position, sightRange, hit, enemyLayer) > 0)
         {
-            Debug.Log($"{gameObject.name}: {hit[index].transform.gameObject.name}");
+            //Debug.Log($"{gameObject.name}: {hit[index].transform.gameObject.name}");
             if (hit[index].gameObject.GetComponent<TeamSetter>().team == gameObject.GetComponent<TeamSetter>().team)
             {
                 index++;
@@ -93,7 +99,7 @@ public class MartialArtist : MonoBehaviour, IEnemy
         if (_agent.remainingDistance <= _agent.stoppingDistance && !_agent.pathPending && Time.time > nextCooldownTime)
         {
             nextCooldownTime = Time.time + attackCooldownTime;
-            Debug.Log($"{gameObject.name}: Hiyah!");
+            //Debug.Log($"{gameObject.name}: Hiyah!");
             target.GetComponent<IEnemy>().TakeDamage(attackDamage);
             _animator.SetBool("isAttacking", true);
         }
@@ -130,10 +136,22 @@ public class MartialArtist : MonoBehaviour, IEnemy
 
     public void TakeDamage(float damageTaken)
     {
-        Debug.Log($"{gameObject.name}: yeowzas!");
+        //Debug.Log($"{gameObject.name}: yeowzas!");
 
         health -= damageTaken;
 
-        if (health <= 0) gameObject.SetActive(false);
+        if (health <= 0 && isDead == false)
+        {
+            Debug.Log($"Death of: {gameObject.name}");
+
+            if (gameObject.GetComponent<TeamSetter>().team == EnemyStates.Teams.team1)
+                _gameManager.ReduceNumber(0);
+            if (gameObject.GetComponent<TeamSetter>().team == EnemyStates.Teams.team2)
+                _gameManager.ReduceNumber(1);
+
+            gameObject.SetActive(false);
+
+            isDead = true;
+        }
     }
 }

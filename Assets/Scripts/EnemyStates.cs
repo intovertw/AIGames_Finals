@@ -16,5 +16,6 @@ public class EnemyStates
         unassigned,
         team1,
         team2
+
     }
 }
